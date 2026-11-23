@@ -34,23 +34,43 @@ import com.abyss.habitquest.ui.theme.SecondaryColor
 import com.abyss.habitquest.ui.theme.TertiaryColor
 import com.abyss.habitquest.ui.viewmodel.HabitViewModel
 import java.util.Calendar
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskCreationScreen(
     viewModel: HabitViewModel,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    taskId: Long? = null
 ) {
     val context = LocalContext.current
-    var title by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf(Category.CODING) }
-    var selectedPriority by remember { mutableStateOf(Priority.MEDIUM) }
-    var hour by remember { mutableStateOf(8) }
-    var minute by remember { mutableStateOf(0) }
-    var notes by remember { mutableStateOf("") }
+    val isEditing = taskId != null
+    var title by rememberSaveable { mutableStateOf("") }
+    var selectedCategory by rememberSaveable { mutableStateOf(Category.CODING) }
+    var selectedPriority by rememberSaveable { mutableStateOf(Priority.MEDIUM) }
+    var hour by rememberSaveable { mutableIntStateOf(8) }
+    var minute by rememberSaveable { mutableIntStateOf(0) }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var loaded by rememberSaveable { mutableStateOf(!isEditing) }
 
-    val timePickerDialog = remember {
+    // In edit mode, prefill the form once from the stored task.
+    LaunchedEffect(taskId) {
+        if (taskId != null && !loaded) {
+            val task = viewModel.getTaskFlow(taskId).filterNotNull().first()
+            title = task.title
+            selectedCategory = Category.entries.firstOrNull { it.displayName.equals(task.category, true) } ?: Category.PERSONAL
+            selectedPriority = Priority.entries.firstOrNull { it.displayName.equals(task.priority, true) } ?: Priority.MEDIUM
+            hour = task.reminderHour
+            minute = task.reminderMinute
+            notes = task.notes.orEmpty()
+            loaded = true
+        }
+    }
+
+    val showTimePicker = {
         TimePickerDialog(
             context,
             { _, sHour, sMinute ->
@@ -59,8 +79,8 @@ fun TaskCreationScreen(
             },
             hour,
             minute,
-            false // 12-hour format with AM/PM
-        )
+            android.text.format.DateFormat.is24HourFormat(context)
+        ).show()
     }
 
     val formattedTime = remember(hour, minute) {
@@ -110,7 +130,7 @@ fun TaskCreationScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Create New Task",
+                    text = if (isEditing) "Edit Task" else "Create New Task",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -293,7 +313,7 @@ fun TaskCreationScreen(
                             .clip(RoundedCornerShape(14.dp))
                             .background(Color.White.copy(alpha = 0.03f))
                             .border(width = 1.dp, color = Color.White.copy(alpha = 0.08f), shape = RoundedCornerShape(14.dp))
-                            .clickable { timePickerDialog.show() }
+                            .clickable { showTimePicker() }
                             .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -364,15 +384,27 @@ fun TaskCreationScreen(
         // Action Create Button
         Button(
             onClick = {
-                if (title.isNotEmpty()) {
-                    viewModel.createTask(
-                        title = title,
-                        category = selectedCategory,
-                        priority = selectedPriority,
-                        hour = hour,
-                        minute = minute,
-                        notes = notes.ifEmpty { null }
-                    )
+                if (title.isNotBlank()) {
+                    if (taskId != null) {
+                        viewModel.updateTask(
+                            taskId = taskId,
+                            title = title,
+                            category = selectedCategory,
+                            priority = selectedPriority,
+                            hour = hour,
+                            minute = minute,
+                            notes = notes
+                        )
+                    } else {
+                        viewModel.createTask(
+                            title = title,
+                            category = selectedCategory,
+                            priority = selectedPriority,
+                            hour = hour,
+                            minute = minute,
+                            notes = notes
+                        )
+                    }
                     onBackClick()
                 }
             },
@@ -384,10 +416,10 @@ fun TaskCreationScreen(
                 contentColor = Color.White
             ),
             shape = RoundedCornerShape(14.dp),
-            enabled = title.isNotEmpty()
+            enabled = title.isNotBlank() && loaded
         ) {
             Text(
-                text = "Accept Quest",
+                text = if (isEditing) "Save Changes" else "Accept Quest",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )

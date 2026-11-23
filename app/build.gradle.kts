@@ -72,6 +72,9 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.gson)
 
+    // Official Anthropic SDK (Claude provider)
+    implementation(libs.anthropic.java)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

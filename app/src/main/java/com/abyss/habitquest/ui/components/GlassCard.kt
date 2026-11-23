@@ -3,7 +3,6 @@ package com.abyss.habitquest.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,9 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.abyss.habitquest.ui.theme.GlassBg
-import com.abyss.habitquest.ui.theme.GlassBgLight
 import com.abyss.habitquest.ui.theme.GlassBorder
-import com.abyss.habitquest.ui.theme.GlassBorderLight
 
 @Composable
 fun GlassCard(
@@ -32,9 +29,8 @@ fun GlassCard(
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isDark = isSystemInDarkTheme()
-    val bgColor = containerColor ?: (if (isDark) GlassBg else GlassBgLight)
-    val borderColor = if (isDark) GlassBorder else GlassBorderLight
+    val bgColor = containerColor ?: GlassBg
+    val borderColor = GlassBorder
 
     Box(
         modifier = modifier

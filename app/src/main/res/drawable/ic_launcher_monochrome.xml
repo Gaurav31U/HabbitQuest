@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-color logo for Android 13+ themed icons (the system tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shield ring: outer minus inner -->
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M54,27L76,35L76,53C76,67 66.5,77.5 54,82C41.5,77.5 32,67 32,53L32,35Z M54,32.3L71,38.5L71,53C71,63.8 63.8,72.3 54,76.6C44.2,72.3 37,63.8 37,53L37,38.5Z" />
+    <path
+        android:pathData="M44,54.5L51,61.5L65,46.5"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M69,26.5Q69.8,30.2 73.5,31Q69.8,31.8 69,35.5Q68.2,31.8 64.5,31Q68.2,30.2 69,26.5Z" />
+</vector>

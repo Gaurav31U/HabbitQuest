@@ -1,7 +1,8 @@
 package com.abyss.habitquest.di
 
 import android.content.Context
-import com.abyss.habitquest.data.api.OpenAIPredictor
+import com.abyss.habitquest.data.api.AiCoachClient
+import com.abyss.habitquest.data.api.AiSettings
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -15,7 +16,9 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOpenAIPredictor(@ApplicationContext context: Context): OpenAIPredictor {
-        return OpenAIPredictor(context)
-    }
+    fun provideAiSettings(@ApplicationContext context: Context): AiSettings = AiSettings(context)
+
+    @Provides
+    @Singleton
+    fun provideAiCoachClient(settings: AiSettings): AiCoachClient = AiCoachClient(settings)
 }

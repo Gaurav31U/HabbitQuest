@@ -1,12 +1,10 @@
 package com.abyss.habitquest.worker
 
 import android.content.Context
-import androidx.work.*
-import dagger.hilt.android.EntryPointAccessors
-import com.abyss.habitquest.di.DatabaseEntryPoint
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -15,6 +13,12 @@ object ReminderScheduler {
     private const val TAG_PREFIX = "HABIT_REMINDER_"
     private const val POSTPONE_TAG_PREFIX = "HABIT_POSTPONE_"
 
+    const val KEY_TASK_ID = "task_id"
+    const val KEY_TASK_TITLE = "task_title"
+    const val KEY_TASK_CATEGORY = "task_category"
+    const val KEY_IS_POSTPONEMENT = "is_postponement"
+
+    /** Schedules the next daily reminder at [hour]:[minute] (today if still ahead, else tomorrow). */
     fun scheduleReminder(
         context: Context,
         taskId: Long,
@@ -23,84 +27,64 @@ object ReminderScheduler {
         hour: Int,
         minute: Int
     ) {
-        val workManager = WorkManager.getInstance(context)
-
-        // Cancel existing daily work for this task first
-        workManager.cancelAllWorkByTag("$TAG_PREFIX$taskId")
-
-        val targetCalendar = Calendar.getInstance().apply {
+        val now = Calendar.getInstance()
+        val target = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)
             set(Calendar.MINUTE, minute)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
+            if (!after(now)) add(Calendar.DAY_OF_YEAR, 1)
         }
 
-        val now = Calendar.getInstance()
-        if (targetCalendar.before(now)) {
-            // Target time has already passed today, schedule for tomorrow
-            targetCalendar.add(Calendar.DAY_OF_YEAR, 1)
-        }
-
-        val delayMs = targetCalendar.timeInMillis - now.timeInMillis
-
-        val inputData = workDataOf(
-            "task_id" to taskId,
-            "task_title" to taskTitle,
-            "task_category" to category
-        )
-
-        // Use OneTimeWorkRequest, it's easier to reschedule daily
-        val workRequest = OneTimeWorkRequestBuilder<NotificationWorker>()
-            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
-            .setInputData(inputData)
+        val request = OneTimeWorkRequestBuilder<NotificationWorker>()
+            .setInitialDelay(target.timeInMillis - now.timeInMillis, TimeUnit.MILLISECONDS)
+            .setInputData(
+                workDataOf(
+                    KEY_TASK_ID to taskId,
+                    KEY_TASK_TITLE to taskTitle,
+                    KEY_TASK_CATEGORY to category,
+                    KEY_IS_POSTPONEMENT to false
+                )
+            )
             .addTag("$TAG_PREFIX$taskId")
             .build()
 
-        workManager.enqueueUniqueWork(
-            "$TAG_PREFIX$taskId",
-            ExistingWorkPolicy.REPLACE,
-            workRequest
-        )
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork("$TAG_PREFIX$taskId", ExistingWorkPolicy.REPLACE, request)
     }
 
-    fun schedulePostponement(context: Context, taskId: Long, minutes: Int) {
-        val workManager = WorkManager.getInstance(context)
-
-        // Cancel existing postpone work for this task first
-        workManager.cancelAllWorkByTag("$POSTPONE_TAG_PREFIX$taskId")
-
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            DatabaseEntryPoint::class.java
-        )
-        
-        // Run a coroutine to fetch task title & category
-        CoroutineScope(Dispatchers.IO).launch {
-            val task = entryPoint.taskRepository().getTaskById(taskId) ?: return@launch
-            
-            val inputData = workDataOf(
-                "task_id" to taskId,
-                "task_title" to task.title,
-                "task_category" to task.category
+    /** One-off reminder [minutes] from now. Does not touch the daily reminder. */
+    fun schedulePostponement(
+        context: Context,
+        taskId: Long,
+        taskTitle: String,
+        category: String,
+        minutes: Int
+    ) {
+        val request = OneTimeWorkRequestBuilder<NotificationWorker>()
+            .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
+            .setInputData(
+                workDataOf(
+                    KEY_TASK_ID to taskId,
+                    KEY_TASK_TITLE to taskTitle,
+                    KEY_TASK_CATEGORY to category,
+                    KEY_IS_POSTPONEMENT to true
+                )
             )
+            .addTag("$POSTPONE_TAG_PREFIX$taskId")
+            .build()
 
-            val workRequest = OneTimeWorkRequestBuilder<NotificationWorker>()
-                .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
-                .setInputData(inputData)
-                .addTag("$POSTPONE_TAG_PREFIX$taskId")
-                .build()
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork("$POSTPONE_TAG_PREFIX$taskId", ExistingWorkPolicy.REPLACE, request)
+    }
 
-            workManager.enqueueUniqueWork(
-                "$POSTPONE_TAG_PREFIX$taskId",
-                ExistingWorkPolicy.REPLACE,
-                workRequest
-            )
-        }
+    fun cancelPostponement(context: Context, taskId: Long) {
+        WorkManager.getInstance(context).cancelUniqueWork("$POSTPONE_TAG_PREFIX$taskId")
     }
 
     fun cancelReminder(context: Context, taskId: Long) {
         val workManager = WorkManager.getInstance(context)
-        workManager.cancelAllWorkByTag("$TAG_PREFIX$taskId")
-        workManager.cancelAllWorkByTag("$POSTPONE_TAG_PREFIX$taskId")
+        workManager.cancelUniqueWork("$TAG_PREFIX$taskId")
+        workManager.cancelUniqueWork("$POSTPONE_TAG_PREFIX$taskId")
     }
 }

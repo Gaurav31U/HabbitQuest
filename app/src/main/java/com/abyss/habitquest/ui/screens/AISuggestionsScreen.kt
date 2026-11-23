@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,7 +28,9 @@ import com.abyss.habitquest.ui.theme.SecondaryColor
 import com.abyss.habitquest.ui.theme.TertiaryColor
 import com.abyss.habitquest.ui.viewmodel.AISuggestionsState
 import com.abyss.habitquest.ui.viewmodel.HabitViewModel
-import com.abyss.habitquest.ui.viewmodel.SuggestedTask
+import com.abyss.habitquest.data.model.SuggestedTask
+import com.abyss.habitquest.data.analytics.StatsCalculator
+import com.abyss.habitquest.ui.components.CoachSourceChip
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,26 +38,30 @@ fun AISuggestionsScreen(
     viewModel: HabitViewModel,
     modifier: Modifier = Modifier
 ) {
-    var goals by remember { mutableStateOf("Improve my coding skills and prepare for Android development career.") }
-    var interests by remember { mutableStateOf("Android development, Kotlin, data structure algorithms, fitness.") }
+    val savedGoals by viewModel.goals.collectAsState()
+    val savedInterests by viewModel.interests.collectAsState()
+    var goals by remember(savedGoals) { mutableStateOf(savedGoals) }
+    var interests by remember(savedInterests) { mutableStateOf(savedInterests) }
     var isConfigOpen by remember { mutableStateOf(false) }
 
     val history by viewModel.completionHistory.collectAsState()
     val tasks by viewModel.tasks.collectAsState()
     val aiState by viewModel.aiSuggestions.collectAsState()
-    val apiKeySet by viewModel.apiKeySet.collectAsState()
+    val aiConfig by viewModel.aiConfig.collectAsState()
+    val activeAi = aiConfig.active
 
     val robotAdvice = remember(history, tasks) {
-        if (history.isEmpty()) {
+        if (tasks.isEmpty() && history.isEmpty()) {
             "Welcome to HabitQuest! Create custom tasks or accept AI suggestions below to begin your productivity journey."
         } else {
-            val total = maxOf(tasks.size + history.size, 1)
-            val percentage = (history.size * 100) / total
+            val week = StatsCalculator.weekly(history, tasks)
             val mostPostponedTask = tasks.filter { it.postponedCount > 0 }.maxByOrNull { it.postponedCount }
-            if (mostPostponedTask != null) {
-                "You completed $percentage% of tasks this week. You have postponed '${mostPostponedTask.title}' ${mostPostponedTask.postponedCount} times. Try scheduling it earlier in the day!"
-            } else {
-                "You completed $percentage% of tasks this week. Great job maintaining your momentum!"
+            val base = "This week you completed ${week.completions} of ${week.scheduled} planned quests (${week.ratePercent}%)."
+            when {
+                mostPostponedTask != null ->
+                    "$base You've postponed '${mostPostponedTask.title}' ${mostPostponedTask.postponedCount} time(s). Try scheduling it earlier in the day!"
+                week.ratePercent >= 70 -> "$base Great job maintaining your momentum!"
+                else -> "$base Pick one small quest and finish it now to build momentum."
             }
         }
     }
@@ -62,7 +69,7 @@ fun AISuggestionsScreen(
     // Automatically trigger initial fetch on load if idle
     LaunchedEffect(Unit) {
         if (aiState is AISuggestionsState.Idle) {
-            viewModel.fetchAISuggestions(goals, interests)
+            viewModel.fetchAISuggestions()
         }
     }
 
@@ -156,11 +163,19 @@ fun AISuggestionsScreen(
                             shape = RoundedCornerShape(10.dp)
                         )
 
+                        Text(
+                            text = if (activeAi != null) "Using ${activeAi.shortName} for live suggestions. Change it in Profile."
+                            else "Offline coach active. Add an AI provider key (Claude, Gemini, OpenAI, Grok...) in Profile for live AI.",
+                            fontSize = 11.sp,
+                            color = Color.Gray
+                        )
+
                         Button(
                             onClick = {
-                                viewModel.fetchAISuggestions(goals, interests)
+                                viewModel.updateCoachProfile(goals, interests)
                                 isConfigOpen = false
                             },
+                            enabled = goals.isNotBlank() || interests.isNotBlank(),
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = PrimaryColor),
                             shape = RoundedCornerShape(10.dp)
@@ -230,7 +245,7 @@ fun AISuggestionsScreen(
                         .size(34.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.05f))
-                        .clickable { viewModel.fetchAISuggestions(goals, interests) },
+                        .clickable(enabled = aiState !is AISuggestionsState.Loading) { viewModel.fetchAISuggestions() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -270,7 +285,19 @@ fun AISuggestionsScreen(
                 }
             }
             is AISuggestionsState.Success -> {
-                items(state.suggestions) { suggestion ->
+                item {
+                    CoachSourceChip(source = state.source, notice = state.notice, providerName = state.providerName)
+                }
+                if (state.suggestions.isEmpty()) {
+                    item {
+                        Text(
+                            text = "No new suggestions. You already have these quests! Update your goals for fresh ideas.",
+                            color = Color.Gray,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+                items(state.suggestions, key = { it.title }) { suggestion ->
                     SuggestedItemRow(
                         suggestion = suggestion,
                         onAccept = { viewModel.acceptSuggestedTask(suggestion) }
@@ -279,12 +306,17 @@ fun AISuggestionsScreen(
             }
             is AISuggestionsState.Error -> {
                 item {
-                    Text(
-                        text = "Error: ${state.message}",
-                        color = TertiaryColor,
-                        modifier = Modifier.padding(16.dp),
-                        fontSize = 13.sp
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Error: ${state.message}",
+                            color = TertiaryColor,
+                            fontSize = 13.sp
+                        )
+                        Button(
+                            onClick = { viewModel.fetchAISuggestions() },
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryColor)
+                        ) { Text("Try again") }
+                    }
                 }
             }
         }
@@ -296,8 +328,8 @@ fun SuggestedItemRow(
     suggestion: SuggestedTask,
     onAccept: () -> Unit
 ) {
-    var isAdded by remember { mutableStateOf(false) }
-    var isSkipped by remember { mutableStateOf(false) }
+    var isAdded by rememberSaveable(suggestion.title) { mutableStateOf(false) }
+    var isSkipped by rememberSaveable(suggestion.title) { mutableStateOf(false) }
 
     if (!isSkipped) {
         GlassCard(

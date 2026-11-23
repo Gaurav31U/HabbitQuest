@@ -5,10 +5,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -22,17 +22,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.abyss.habitquest.ui.components.AppLogo
 import com.abyss.habitquest.ui.screens.AISuggestionsScreen
 import com.abyss.habitquest.ui.screens.AnalyticsScreen
 import com.abyss.habitquest.ui.screens.DashboardScreen
@@ -46,18 +54,40 @@ import com.abyss.habitquest.ui.theme.SecondaryColor
 import com.abyss.habitquest.ui.viewmodel.HabitViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
+private object Routes {
+    const val DASHBOARD = "dashboard"
+    const val AI_COACH = "ai_suggestions"
+    const val ANALYTICS = "analytics"
+    const val PROFILE = "gamification"
+    const val ADD_TASK = "add_task"
+    const val EDIT_TASK = "edit_task/{taskId}"
+    fun editTask(id: Long) = "edit_task/$id"
+}
+
+private data class TabItem(val route: String, val label: String, val icon: ImageVector)
+
+private val tabs = listOf(
+    TabItem(Routes.DASHBOARD, "Dashboard", Icons.Default.Home),
+    TabItem(Routes.AI_COACH, "AI Coach", Icons.Default.AutoAwesome),
+    TabItem(Routes.ANALYTICS, "Analytics", Icons.Default.BarChart),
+    TabItem(Routes.PROFILE, "Profile", Icons.Default.Person)
+)
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        // Handle notification permission result if needed
-    }
+    ) { /* Reminders simply won't show if denied; the app still works. */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is always dark, so always use light status/navigation bar icons,
+        // even when the phone itself is in light mode.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         checkNotificationPermission()
 
         setContent {
@@ -65,208 +95,32 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val viewModel: HabitViewModel = hiltViewModel()
                 val userStats by viewModel.userStats.collectAsState()
+                val statsLoaded by viewModel.statsLoaded.collectAsState()
+                val snackbarHostState = remember { SnackbarHostState() }
 
-                var showNameDialog by remember { mutableStateOf(false) }
-
-                LaunchedEffect(userStats) {
-                    if (userStats != null) {
-                        showNameDialog = userStats?.userName.isNullOrEmpty()
-                    } else {
-                        kotlinx.coroutines.delay(300)
-                        if (viewModel.userStats.value == null) {
-                            showNameDialog = true
-                        }
+                // A new day may have started while the app was in the background.
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshDay()
                     }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
-                if (showNameDialog) {
-                    var nameInput by remember { mutableStateOf("") }
-                    AlertDialog(
-                        onDismissRequest = { /* Force name entry, do not dismiss on click outside */ },
-                        title = {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(56.dp)
-                                        .clip(CircleShape)
-                                        .background(PrimaryColor.copy(alpha = 0.15f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Person,
-                                        contentDescription = null,
-                                        tint = PrimaryColor,
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(
-                                    text = "Welcome to HabitQuest!",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                    color = Color.White,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        },
-                        text = {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Enter your name to customize your productivity journey.",
-                                    fontSize = 13.sp,
-                                    color = Color.LightGray,
-                                    textAlign = TextAlign.Center
-                                )
-                                OutlinedTextField(
-                                    value = nameInput,
-                                    onValueChange = { nameInput = it },
-                                    label = { Text("Your Name") },
-                                    placeholder = { Text("Alex") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = PrimaryColor,
-                                        unfocusedBorderColor = Color.Gray,
-                                        focusedLabelColor = PrimaryColor,
-                                        unfocusedLabelColor = Color.Gray,
-                                        focusedTextColor = Color.White,
-                                        unfocusedTextColor = Color.White
-                                    ),
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                            }
-                        },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    if (nameInput.isNotBlank()) {
-                                        viewModel.updateUserName(nameInput.trim())
-                                        showNameDialog = false
-                                    }
-                                },
-                                enabled = nameInput.isNotBlank(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = PrimaryColor,
-                                    disabledContainerColor = Color.Gray.copy(alpha = 0.5f)
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp)
-                            ) {
-                                Text("Get Started", fontWeight = FontWeight.Bold)
-                            }
-                        },
-                        containerColor = DarkSurface.copy(alpha = 0.95f),
-                        tonalElevation = 0.dp
-                    )
+                LaunchedEffect(Unit) {
+                    viewModel.events.collect { snackbarHostState.showSnackbar(it) }
+                }
+
+                if (statsLoaded && userStats?.userName.isNullOrBlank()) {
+                    WelcomeDialog(onSubmit = viewModel::updateUserName)
                 }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    bottomBar = {
-                        val navBackStackEntry by navController.currentBackStackEntryAsState()
-                        val currentRoute = navBackStackEntry?.destination?.route
-                        
-                        // Only show bottom navigation on main tabs
-                        if (currentRoute != "add_task") {
-                            NavigationBar(
-                                modifier = Modifier
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .clip(RoundedCornerShape(24.dp))
-                                    .background(Color.Transparent),
-                                containerColor = DarkSurface.copy(alpha = 0.85f),
-                                tonalElevation = 0.dp
-                            ) {
-                                NavigationBarItem(
-                                    selected = currentRoute == "dashboard",
-                                    onClick = {
-                                        navController.navigate("dashboard") {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = { Icon(Icons.Default.Home, contentDescription = "Dashboard") },
-                                    label = { Text("Dashboard") },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = SecondaryColor,
-                                        selectedTextColor = SecondaryColor,
-                                        indicatorColor = PrimaryColor.copy(alpha = 0.15f),
-                                        unselectedIconColor = Color.Gray,
-                                        unselectedTextColor = Color.Gray
-                                    )
-                                )
-
-                                NavigationBarItem(
-                                    selected = currentRoute == "ai_suggestions",
-                                    onClick = {
-                                        navController.navigate("ai_suggestions") {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = { Icon(Icons.Default.FormatListBulleted, contentDescription = "Tasks") },
-                                    label = { Text("Tasks") },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = SecondaryColor,
-                                        selectedTextColor = SecondaryColor,
-                                        indicatorColor = PrimaryColor.copy(alpha = 0.15f),
-                                        unselectedIconColor = Color.Gray,
-                                        unselectedTextColor = Color.Gray
-                                    )
-                                )
-
-                                NavigationBarItem(
-                                    selected = currentRoute == "analytics",
-                                    onClick = {
-                                        navController.navigate("analytics") {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = { Icon(Icons.Default.BarChart, contentDescription = "Analytics") },
-                                    label = { Text("Analytics") },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = SecondaryColor,
-                                        selectedTextColor = SecondaryColor,
-                                        indicatorColor = PrimaryColor.copy(alpha = 0.15f),
-                                        unselectedIconColor = Color.Gray,
-                                        unselectedTextColor = Color.Gray
-                                    )
-                                )
-
-                                NavigationBarItem(
-                                    selected = currentRoute == "gamification",
-                                    onClick = {
-                                        navController.navigate("gamification") {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    },
-                                    icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-                                    label = { Text("Profile") },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = SecondaryColor,
-                                        selectedTextColor = SecondaryColor,
-                                        indicatorColor = PrimaryColor.copy(alpha = 0.15f),
-                                        unselectedIconColor = Color.Gray,
-                                        unselectedTextColor = Color.Gray
-                                    )
-                                )
-                            }
-                        }
-                    }
+                    containerColor = DarkBackground,
+                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                    bottomBar = { BottomBar(navController) }
                 ) { innerPadding ->
                     Box(
                         modifier = Modifier
@@ -280,35 +134,34 @@ class MainActivity : ComponentActivity() {
                     ) {
                         NavHost(
                             navController = navController,
-                            startDestination = "dashboard"
+                            startDestination = Routes.DASHBOARD
                         ) {
-                            composable("dashboard") {
+                            composable(Routes.DASHBOARD) {
                                 DashboardScreen(
                                     viewModel = viewModel,
-                                    onCreateTaskClick = { navController.navigate("add_task") }
+                                    onCreateTaskClick = { navController.navigate(Routes.ADD_TASK) },
+                                    onEditTaskClick = { id -> navController.navigate(Routes.editTask(id)) }
                                 )
                             }
-                            composable("add_task") {
+                            composable(Routes.ADD_TASK) {
                                 TaskCreationScreen(
                                     viewModel = viewModel,
                                     onBackClick = { navController.popBackStack() }
                                 )
                             }
-                            composable("ai_suggestions") {
-                                AISuggestionsScreen(
-                                    viewModel = viewModel
+                            composable(
+                                Routes.EDIT_TASK,
+                                arguments = listOf(navArgument("taskId") { type = NavType.LongType })
+                            ) { entry ->
+                                TaskCreationScreen(
+                                    viewModel = viewModel,
+                                    taskId = entry.arguments?.getLong("taskId"),
+                                    onBackClick = { navController.popBackStack() }
                                 )
                             }
-                            composable("analytics") {
-                                AnalyticsScreen(
-                                    viewModel = viewModel
-                                )
-                            }
-                            composable("gamification") {
-                                GamificationScreen(
-                                    viewModel = viewModel
-                                )
-                            }
+                            composable(Routes.AI_COACH) { AISuggestionsScreen(viewModel = viewModel) }
+                            composable(Routes.ANALYTICS) { AnalyticsScreen(viewModel = viewModel) }
+                            composable(Routes.PROFILE) { GamificationScreen(viewModel = viewModel) }
                         }
                     }
                 }
@@ -317,14 +170,130 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val permissionStatus = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-            if (permissionStatus != PackageManager.PERMISSION_GRANTED) {
-                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+}
+
+@Composable
+private fun BottomBar(navController: NavHostController) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+    if (tabs.none { it.route == currentRoute }) return
+
+    NavigationBar(
+        modifier = Modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(24.dp)),
+        containerColor = DarkSurface.copy(alpha = 0.85f),
+        tonalElevation = 0.dp,
+        windowInsets = WindowInsets(0)
+    ) {
+        tabs.forEach { tab ->
+            NavigationBarItem(
+                selected = currentRoute == tab.route,
+                onClick = {
+                    navController.navigate(tab.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                label = { Text(tab.label, fontSize = 11.sp, maxLines = 1) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = SecondaryColor,
+                    selectedTextColor = SecondaryColor,
+                    indicatorColor = PrimaryColor.copy(alpha = 0.15f),
+                    unselectedIconColor = Color.Gray,
+                    unselectedTextColor = Color.Gray
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun WelcomeDialog(onSubmit: (String) -> Unit) {
+    var nameInput by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { /* A name is required to personalise the app. */ },
+        title = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(76.dp)
+                        .clip(CircleShape)
+                        .background(PrimaryColor.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AppLogo(height = 48.dp)
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Welcome to HabitQuest!",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    color = Color.White,
+                    textAlign = TextAlign.Center
+                )
+            }
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Enter your name to customize your productivity journey.",
+                    fontSize = 13.sp,
+                    color = Color.LightGray,
+                    textAlign = TextAlign.Center
+                )
+                OutlinedTextField(
+                    value = nameInput,
+                    onValueChange = { nameInput = it.take(30) },
+                    label = { Text("Your Name") },
+                    placeholder = { Text("Alex") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = PrimaryColor,
+                        unfocusedBorderColor = Color.Gray,
+                        focusedLabelColor = PrimaryColor,
+                        unfocusedLabelColor = Color.Gray,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { if (nameInput.isNotBlank()) onSubmit(nameInput.trim()) },
+                enabled = nameInput.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PrimaryColor,
+                    disabledContainerColor = Color.Gray.copy(alpha = 0.5f)
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+            ) {
+                Text("Get Started", fontWeight = FontWeight.Bold)
+            }
+        },
+        containerColor = DarkSurface.copy(alpha = 0.95f),
+        tonalElevation = 0.dp
+    )
 }

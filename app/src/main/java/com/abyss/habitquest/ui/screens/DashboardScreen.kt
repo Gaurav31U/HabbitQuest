@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,7 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abyss.habitquest.data.QuotesProvider
 import com.abyss.habitquest.data.local.TaskEntity
+import com.abyss.habitquest.ui.components.AppLogoWithName
+import com.abyss.habitquest.ui.components.CoachSourceChip
 import com.abyss.habitquest.ui.components.GlassCard
+import com.abyss.habitquest.ui.components.MarkdownText
 import com.abyss.habitquest.ui.theme.DarkSurface
 import com.abyss.habitquest.ui.theme.PrimaryColor
 import com.abyss.habitquest.ui.theme.SecondaryColor
@@ -43,6 +48,7 @@ import java.util.Calendar
 fun DashboardScreen(
     viewModel: HabitViewModel,
     onCreateTaskClick: () -> Unit,
+    onEditTaskClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tasks by viewModel.tasks.collectAsState()
@@ -51,13 +57,30 @@ fun DashboardScreen(
 
     var selectedTaskForPostpone by remember { mutableStateOf<TaskEntity?>(null) }
     var showPostponeDialog by remember { mutableStateOf(false) }
+    var taskPendingDelete by remember { mutableStateOf<TaskEntity?>(null) }
 
-    val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+    val now = Calendar.getInstance()
+    val dayOfYear = now.get(Calendar.DAY_OF_YEAR)
     val quote = remember(dayOfYear) { QuotesProvider.quotes[dayOfYear % QuotesProvider.quotes.size] }
+    val greeting = when (now.get(Calendar.HOUR_OF_DAY)) {
+        in 5..11 -> "Good Morning"
+        in 12..16 -> "Good Afternoon"
+        in 17..21 -> "Good Evening"
+        else -> "Hello"
+    }
 
     val completedCount = tasks.count { it.isCompleted }
     val totalCount = tasks.size
+    val remainingCount = totalCount - completedCount
     val completionPercentage = if (totalCount > 0) (completedCount * 100) / totalCount else 0
+    val streak = stats?.currentStreak ?: 0
+    val streakMessage = when {
+        totalCount == 0 -> "Add your first quest to start a streak."
+        remainingCount == 0 -> "All quests done today. Streak secured! 🔥"
+        streak == 0 -> "Complete one quest today to start your streak."
+        completedCount == 0 -> "Complete a quest today to keep your streak alive!"
+        else -> "Keep the momentum alive with one more win today!"
+    }
 
     Box(
         modifier = modifier
@@ -69,17 +92,26 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 80.dp)
         ) {
+            // Brand bar
+            item {
+                AppLogoWithName(height = 26.dp, fontSize = 17.sp)
+            }
+
             // Header
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "Good Morning, ${stats?.userName ?: "Explorer"} 👋",
+                        text = "$greeting, ${stats?.userName?.takeIf { it.isNotBlank() } ?: "Explorer"} 👋",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                     Text(
-                        text = "Let's crush today's goals.",
+                        text = when {
+                            totalCount == 0 -> "Let's set up today's goals."
+                            remainingCount == 0 -> "Every quest is done. Great work today!"
+                            else -> "$remainingCount quest${if (remainingCount == 1) "" else "s"} left. Let's crush today's goals."
+                        },
                         fontSize = 13.sp,
                         color = Color.Gray
                     )
@@ -183,7 +215,7 @@ fun DashboardScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "${stats?.currentStreak ?: 0}-Day\nStreak",
+                                    text = "$streak-Day\nStreak",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
@@ -192,7 +224,7 @@ fun DashboardScreen(
                             }
                             
                             Text(
-                                text = "Keep the momentum alive with one more win today!",
+                                text = streakMessage,
                                 fontSize = 10.sp,
                                 color = Color.Gray,
                                 lineHeight = 13.sp
@@ -257,12 +289,21 @@ fun DashboardScreen(
                                         contentDescription = null,
                                         tint = SecondaryColor
                                     )
-                                    Text(
-                                        text = "AI Postpone Advice",
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        fontSize = 14.sp
-                                    )
+                                    Column {
+                                        Text(
+                                            text = "AI Coach Tips",
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            fontSize = 14.sp
+                                        )
+                                        Text(
+                                            text = "For \"${advice.taskTitle}\"",
+                                            color = Color.Gray,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                                 Icon(
                                     imageVector = Icons.Default.Close,
@@ -273,12 +314,8 @@ fun DashboardScreen(
                                         .clickable { viewModel.clearPostponeAdvice() }
                                 )
                             }
-                            Text(
-                                text = advice,
-                                fontSize = 12.sp,
-                                color = Color.LightGray,
-                                lineHeight = 16.sp
-                            )
+                            MarkdownText(markdown = advice.advice, fontSize = 12.sp)
+                            CoachSourceChip(source = advice.source, providerName = advice.providerName)
                         }
                     }
                 }
@@ -317,12 +354,13 @@ fun DashboardScreen(
                 items(tasks, key = { it.id }) { task ->
                     TaskRowDesign(
                         task = task,
-                        onCompleteClick = { viewModel.completeTask(task.id) },
+                        onCompleteClick = { viewModel.toggleTaskCompletion(task) },
                         onPostponeClick = {
                             selectedTaskForPostpone = task
                             showPostponeDialog = true
                         },
-                        onDeleteClick = { viewModel.deleteTask(task) }
+                        onEditClick = { onEditTaskClick(task.id) },
+                        onDeleteClick = { taskPendingDelete = task }
                     )
                 }
             }
@@ -371,6 +409,30 @@ fun DashboardScreen(
             }
         )
     }
+
+    taskPendingDelete?.let { task ->
+        AlertDialog(
+            onDismissRequest = { taskPendingDelete = null },
+            title = { Text("Delete quest?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "\"${task.title}\" and its reminder will be removed. Your earned XP and history are kept.",
+                    color = Color.LightGray,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteTask(task)
+                    taskPendingDelete = null
+                }) { Text("Delete", color = TertiaryColor, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { taskPendingDelete = null }) { Text("Cancel", color = Color.Gray) }
+            },
+            containerColor = DarkSurface
+        )
+    }
 }
 
 @Composable
@@ -378,6 +440,7 @@ fun TaskRowDesign(
     task: TaskEntity,
     onCompleteClick: () -> Unit,
     onPostponeClick: () -> Unit,
+    onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
@@ -481,6 +544,25 @@ fun TaskRowDesign(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
+
+                    if (task.streakCount > 0) {
+                        Text(
+                            text = "🔥${task.streakCount}",
+                            fontSize = 10.sp,
+                            color = Color(0xFFFFB300),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                task.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                    Text(
+                        text = notes,
+                        fontSize = 11.sp,
+                        color = Color.Gray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -538,6 +620,14 @@ fun TaskRowDesign(
                         onDismissRequest = { isMenuExpanded = false }
                     ) {
                         DropdownMenuItem(
+                            text = { Text("Edit Quest") },
+                            onClick = {
+                                onEditClick()
+                                isMenuExpanded = false
+                            },
+                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                        )
+                        DropdownMenuItem(
                             text = { Text("Delete Quest", color = TertiaryColor) },
                             onClick = {
                                 onDeleteClick()
@@ -558,6 +648,10 @@ fun RescheduleTaskDialog(
     onDismiss: () -> Unit,
     onPostpone: (minutes: Int, reason: String) -> Unit
 ) {
+    var reason by remember { mutableStateOf("") }
+    val quickReasons = listOf("Too tired", "Too busy", "Not motivated", "Too hard")
+    val effectiveReason = reason.trim().ifEmpty { "No reason given" }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -594,6 +688,43 @@ fun RescheduleTaskDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
+                // Why? Feeds the AI coach so its advice fits the situation.
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("What's getting in the way?", color = Color.LightGray, fontSize = 12.sp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        quickReasons.forEach { option ->
+                            val selected = reason == option
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (selected) PrimaryColor else Color.White.copy(alpha = 0.05f))
+                                    .clickable { reason = if (selected) "" else option }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(option, color = Color.White, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = reason,
+                        onValueChange = { reason = it },
+                        placeholder = { Text("Optional reason", color = Color.Gray, fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = Color.White),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = PrimaryColor,
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.15f)
+                        )
+                    )
+                }
+
                 // Duration selection 2x2 grid
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -604,13 +735,13 @@ fun RescheduleTaskDialog(
                             modifier = Modifier.weight(1f),
                             emoji = "⏱️",
                             label = "15 Minutes",
-                            onClick = { onPostpone(15, "Need 15 mins") }
+                            onClick = { onPostpone(15, effectiveReason) }
                         )
                         RescheduleOptionButton(
                             modifier = Modifier.weight(1f),
                             emoji = "⏱️",
                             label = "30 Minutes",
-                            onClick = { onPostpone(30, "Need 30 mins") }
+                            onClick = { onPostpone(30, effectiveReason) }
                         )
                     }
                     Row(
@@ -621,13 +752,13 @@ fun RescheduleTaskDialog(
                             modifier = Modifier.weight(1f),
                             emoji = "⏰",
                             label = "1 Hour",
-                            onClick = { onPostpone(60, "Need an hour") }
+                            onClick = { onPostpone(60, effectiveReason) }
                         )
                         RescheduleOptionButton(
                             modifier = Modifier.weight(1f),
                             emoji = "📅",
                             label = "Tomorrow",
-                            onClick = { onPostpone(1440, "Tomorrow") }
+                            onClick = { onPostpone(HabitViewModel.TOMORROW_MINUTES, effectiveReason) }
                         )
                     }
                 }
