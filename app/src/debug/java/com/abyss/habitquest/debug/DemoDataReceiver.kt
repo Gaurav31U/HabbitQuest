@@ -28,7 +28,7 @@ interface DemoDataEntryPoint {
 /**
  * DEBUG BUILDS ONLY. Replaces all app data with a realistic demo profile for store screenshots:
  *
- *   adb shell am broadcast -n com.abyss.habitquest/.debug.DemoDataReceiver
+ *   adb shell am broadcast -n com.abyss.habitquest.debug/com.abyss.habitquest.debug.DemoDataReceiver
  */
 class DemoDataReceiver : BroadcastReceiver() {
 
@@ -37,8 +37,13 @@ class DemoDataReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                seed(db)
-                Log.i(TAG, "Demo data seeded")
+                if (intent.hasExtra("count")) {
+                    seedQa(db, intent.getIntExtra("count", 0), intent.getIntExtra("done", 0), intent.getIntExtra("streak", 0))
+                    Log.i(TAG, "QA data seeded")
+                } else {
+                    seed(db)
+                    Log.i(TAG, "Demo data seeded")
+                }
             } finally {
                 pending.finish()
             }
@@ -147,6 +152,39 @@ class DemoDataReceiver : BroadcastReceiver() {
                 userName = "Alex",
                 lastActiveDate = now
             )
+        )
+    }
+
+    /**
+     * Synthetic UX-review fixtures:
+     *   adb shell am broadcast -n com.abyss.habitquest.debug/com.abyss.habitquest.debug.DemoDataReceiver --ei count 20 --ei done 3 --ei streak 1
+     * The first two quests have long names that differ only at the end; times alternate AM/PM, priorities cycle.
+     */
+    private suspend fun seedQa(db: AppDatabase, count: Int, done: Int, streak: Int) {
+        db.clearAllTables()
+        val dao = db.taskDao()
+        val priorities = listOf("Low", "Medium", "High")
+        repeat(count) { i ->
+            val title = when (i) {
+                0 -> "Practice the quarterly presentation for the product review meeting, part A"
+                1 -> "Practice the quarterly presentation for the product review meeting, part B"
+                else -> "Synthetic quest ${i + 1}"
+            }
+            dao.insertTask(
+                TaskEntity(
+                    title = title,
+                    category = "Focus",
+                    priority = priorities[i % 3],
+                    reminderHour = if (i % 2 == 0) 9 else 21,
+                    reminderMinute = 30,
+                    isCompleted = i < done,
+                    streakCount = streak,
+                    lastCompletedDate = if (i < done) System.currentTimeMillis() else null
+                )
+            )
+        }
+        dao.insertUserStats(
+            UserStatsEntity(xp = 0, level = 1, currentStreak = streak, bestStreak = streak, userName = "QA", lastActiveDate = System.currentTimeMillis())
         )
     }
 

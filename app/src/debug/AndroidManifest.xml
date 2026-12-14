@@ -2,7 +2,7 @@
 <!-- Debug-only additions. Not part of release builds. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- Seeds demo data for store screenshots: adb shell am broadcast -n com.abyss.habitquest/.debug.DemoDataReceiver -->
+        <!-- Seeds demo data for store screenshots: adb shell am broadcast -n com.abyss.habitquest.debug/com.abyss.habitquest.debug.DemoDataReceiver -->
         <receiver
             android:name=".debug.DemoDataReceiver"
             android:exported="true" />

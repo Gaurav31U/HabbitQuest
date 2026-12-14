@@ -24,6 +24,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs beside the Play Store app, so testing never replaces it or its data.
+            applicationIdSuffix = ".debug"
+        }
         release {
             // R8: shrink and obfuscate. The mapping file is bundled into the .aab, so
             // Play Console deobfuscates crash reports automatically.

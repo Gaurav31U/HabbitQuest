@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -150,20 +151,14 @@ fun DashboardScreen(
 
             // Cards Row: Progress Circle and Streak
             item {
-                Row(
-                    // Min-height cards that grow together, so large text is not clipped.
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // Progress Card: the count leads, the ring carries the only percentage.
-                    val progressSummary = if (totalCount == 0) "Today's progress: no quests yet"
-                    else "Today's progress: $completedCount of $totalCount quests done, $completionPercentage percent"
+                // Large text: stack the cards full-width instead of breaking words in half.
+                val largeText = LocalDensity.current.fontScale > 1.3f
+                // Progress Card: the count leads, the ring carries the only percentage.
+                val progressSummary = if (totalCount == 0) "Today's progress: no quests yet"
+                else "Today's progress: $completedCount of $totalCount quest${if (totalCount == 1) "" else "s"} done, $completionPercentage percent"
+                val progressCard: @Composable (Modifier) -> Unit = { cardModifier ->
                     GlassCard(
-                        modifier = Modifier
-                            .weight(1.4f)
-                            .fillMaxHeight()
+                        modifier = cardModifier
                             .heightIn(min = 130.dp)
                             .clearAndSetSemantics { contentDescription = progressSummary },
                         containerColor = DarkSurface.copy(alpha = 0.5f)
@@ -186,7 +181,7 @@ fun DashboardScreen(
                                 )
                                 if (totalCount == 0) {
                                     Text("No quests yet", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White, lineHeight = 22.sp)
-                                    Text("Add your first one", fontSize = 12.sp, color = Color.LightGray)
+                                    Text("Add your first one", fontSize = 12.sp, color = Color.LightGray, lineHeight = 16.sp)
                                 } else {
                                     Text(
                                         text = "$completedCount of $totalCount",
@@ -195,7 +190,7 @@ fun DashboardScreen(
                                         color = Color.White,
                                         lineHeight = 26.sp
                                     )
-                                    Text("done", fontSize = 12.sp, color = Color.LightGray)
+                                    Text("done", fontSize = 12.sp, color = Color.LightGray, lineHeight = 16.sp)
                                 }
                             }
 
@@ -231,13 +226,11 @@ fun DashboardScreen(
                             }
                         }
                     }
+                }
 
-                    // Streak Card
+                val streakCard: @Composable (Modifier) -> Unit = { cardModifier ->
                     GlassCard(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .heightIn(min = 130.dp),
+                        modifier = cardModifier.heightIn(min = 130.dp),
                         containerColor = DarkSurface.copy(alpha = 0.5f)
                     ) {
                         Column(
@@ -270,6 +263,24 @@ fun DashboardScreen(
                                 lineHeight = 13.sp
                             )
                         }
+                    }
+                }
+
+                if (largeText) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        progressCard(Modifier.fillMaxWidth())
+                        streakCard(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    // Cards grow together to the taller one's height.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        progressCard(Modifier.weight(1.4f).fillMaxHeight())
+                        streakCard(Modifier.weight(1f).fillMaxHeight())
                     }
                 }
             }
@@ -448,7 +459,6 @@ fun DashboardScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TaskRowDesign(
     task: TaskEntity,
@@ -530,10 +540,9 @@ fun TaskRowDesign(
                     } else Modifier
                 )
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                // Not FlowRow: its experimental API differs between the compile (1.7) and runtime (1.9)
+                // Compose versions and crashes. Large text stacks the badges so neither is clipped.
+                val badges: @Composable () -> Unit = {
                     // Priority Pill
                     val (bg, border, textCol) = when (task.priority.lowercase()) {
                         "low" -> Triple(Color(0xFF0F252C), Color(0xFF00F0FF), Color(0xFF00F0FF))
@@ -566,7 +575,7 @@ fun TaskRowDesign(
                             .background(Color.White.copy(alpha = 0.04f))
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        // Never split "09:30" from "AM"; FlowRow wraps the whole badge instead.
+                        // Never split "09:30" from "AM".
                         Text(
                             text = formattedTime,
                             fontSize = 10.sp,
@@ -576,6 +585,14 @@ fun TaskRowDesign(
                             softWrap = false
                         )
                     }
+                }
+                if (LocalDensity.current.fontScale > 1.3f) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { badges() }
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) { badges() }
                 }
 
                 // Streak and notes share one line under the badges.
