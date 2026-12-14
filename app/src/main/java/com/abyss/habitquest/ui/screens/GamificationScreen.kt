@@ -30,6 +30,10 @@ import com.abyss.habitquest.ui.theme.PrimaryColor
 import com.abyss.habitquest.ui.theme.SecondaryColor
 import com.abyss.habitquest.ui.theme.TertiaryColor
 import com.abyss.habitquest.ui.viewmodel.HabitViewModel
+import com.abyss.habitquest.R
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 
 data class Badge(
     val id: String,
@@ -180,7 +184,37 @@ fun GamificationScreen(
 
         AiProviderSettings(viewModel = viewModel)
 
+        PrivacyPolicyRow()
+
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** Link to the public privacy policy (required by Google Play). */
+@Composable
+private fun PrivacyPolicyRow() {
+    val uriHandler = LocalUriHandler.current
+    val url = stringResource(R.string.privacy_policy_url)
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { uriHandler.openUri(url) },
+        containerColor = DarkSurface.copy(alpha = 0.5f)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Default.PrivacyTip, contentDescription = null, tint = SecondaryColor)
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Privacy policy", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(
+                    "Your data stays on this device. See how Habit Quest handles it.",
+                    fontSize = 11.sp,
+                    color = Color.Gray
+                )
+            }
+            Icon(Icons.Default.OpenInNew, contentDescription = "Open privacy policy", tint = Color.Gray, modifier = Modifier.size(18.dp))
+        }
     }
 }
 

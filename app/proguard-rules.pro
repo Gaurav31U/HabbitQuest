@@ -1,21 +1,44 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# HabitQuest R8 rules (release builds).
+# Room, Hilt, WorkManager, Compose and OkHttp ship their own consumer rules.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep line numbers so Play Console stack traces point at real source lines.
+-keepattributes SourceFile,LineNumberTable,Signature,InnerClasses,EnclosingMethod,*Annotation*
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# --- App models serialized with Gson ---------------------------------------------------------
+# SuggestedTask etc. are turned into JSON and parsed back by field name; renaming would break it.
+-keep class com.abyss.habitquest.data.model.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Gson
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-dontwarn sun.misc.**
+
+# --- Anthropic SDK (Claude provider) ----------------------------------------------------------
+# It (de)serializes requests and responses with Jackson, which uses reflection and annotations.
+-keep class com.anthropic.** { *; }
+-dontwarn com.anthropic.**
+-keep class com.fasterxml.jackson.** { *; }
+-keepclassmembers class * {
+    @com.fasterxml.jackson.annotation.* <fields>;
+    @com.fasterxml.jackson.annotation.* <methods>;
+    @com.fasterxml.jackson.annotation.* <init>(...);
+}
+-dontwarn com.fasterxml.jackson.**
+-keep class kotlin.Metadata { *; }
+-keep class kotlin.reflect.** { *; }
+-dontwarn kotlin.reflect.jvm.internal.**
+
+# Optional dependencies referenced by OkHttp / the SDK that aren't on Android.
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+-dontwarn javax.annotation.**
+-dontwarn java.beans.**
+-dontwarn org.slf4j.**
+
+# Compile-time-only or desktop-JVM classes referenced by the SDK's optional OpenTelemetry and
+# JSON-schema helpers. HabitQuest doesn't call those code paths.
+-dontwarn com.google.auto.value.**
+-dontwarn java.lang.reflect.AnnotatedParameterizedType
+-dontwarn java.lang.reflect.AnnotatedType

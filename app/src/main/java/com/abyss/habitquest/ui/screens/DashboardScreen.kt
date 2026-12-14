@@ -24,7 +24,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -498,7 +501,8 @@ fun TaskRowDesign(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (task.isCompleted) Color.Gray else Color.White,
-                    maxLines = 1,
+                    maxLines = 2,
+                    lineHeight = 19.sp,
                     overflow = TextOverflow.Ellipsis,
                     textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
                 )
@@ -544,20 +548,21 @@ fun TaskRowDesign(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-
-                    if (task.streakCount > 0) {
-                        Text(
-                            text = "🔥${task.streakCount}",
-                            fontSize = 10.sp,
-                            color = Color(0xFFFFB300),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                 }
 
-                task.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                // Streak and notes share one line under the badges.
+                val notes = task.notes?.takeIf { it.isNotBlank() }
+                if (task.streakCount > 0 || notes != null) {
                     Text(
-                        text = notes,
+                        text = buildAnnotatedString {
+                            if (task.streakCount > 0) {
+                                withStyle(SpanStyle(color = Color(0xFFFFB300), fontWeight = FontWeight.Bold)) {
+                                    append("🔥 ${task.streakCount}-day streak")
+                                }
+                                if (notes != null) append("  ·  ")
+                            }
+                            if (notes != null) append(notes)
+                        },
                         fontSize = 11.sp,
                         color = Color.Gray,
                         maxLines = 1,

@@ -1,0 +1,88 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:1024px;height:500px;overflow:hidden;background:#0A0B10}svg{display:block}</style></head>
+<body>
+<!-- Google Play feature graphic, 1024x500. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500"
+     font-family="'Segoe UI', Roboto, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0A0B10"/>
+      <stop offset="0.6" stop-color="#120E2A"/>
+      <stop offset="1" stop-color="#1D0F2E"/>
+    </linearGradient>
+    <radialGradient id="glowL" cx="250" cy="250" r="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6C63FF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#6C63FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowR" cx="930" cy="440" r="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF007F" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FF007F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shield" x1="32" y1="27" x2="76" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8F87FF"/>
+      <stop offset="0.55" stop-color="#6C63FF"/>
+      <stop offset="1" stop-color="#FF007F"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="54" y1="32" x2="54" y2="77" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1E1B3F"/>
+      <stop offset="1" stop-color="#120F24"/>
+    </linearGradient>
+    <linearGradient id="check" x1="44" y1="61" x2="65" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00F0FF"/>
+      <stop offset="1" stop-color="#7DF9FF"/>
+    </linearGradient>
+    <linearGradient id="xp" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6C63FF"/>
+      <stop offset="1" stop-color="#00F0FF"/>
+    </linearGradient>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#FFFFFF" fill-opacity="0.05"/>
+    </pattern>
+  </defs>
+
+  <rect width="1024" height="500" fill="url(#bg)"/>
+  <rect width="1024" height="500" fill="url(#dots)"/>
+  <rect width="1024" height="500" fill="url(#glowL)"/>
+  <rect width="1024" height="500" fill="url(#glowR)"/>
+
+  <!-- Logo: 108-unit icon art scaled x5, shield centred at (250, 250) -->
+  <g transform="translate(250 250) scale(5) translate(-54 -54.5)">
+    <path d="M54,27 L76,35 L76,53 C76,67 66.5,77.5 54,82 C41.5,77.5 32,67 32,53 L32,35 Z" fill="#6C63FF" opacity="0.5" filter="url(#blur)" transform="scale(1)"/>
+    <path d="M54,27 L76,35 L76,53 C76,67 66.5,77.5 54,82 C41.5,77.5 32,67 32,53 L32,35 Z" fill="url(#shield)"/>
+    <path d="M54,32.3 L71,38.5 L71,53 C71,63.8 63.8,72.3 54,76.6 C44.2,72.3 37,63.8 37,53 L37,38.5 Z" fill="url(#inner)"/>
+    <path d="M44,54.5 L51,61.5 L65,46.5" fill="none" stroke="url(#check)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M69,26.5 Q69.8,30.2 73.5,31 Q69.8,31.8 69,35.5 Q68.2,31.8 64.5,31 Q68.2,30.2 69,26.5 Z" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Wordmark + tagline -->
+  <text x="440" y="200" font-size="84" font-weight="900" letter-spacing="-1">
+    <tspan fill="#FFFFFF">Habit</tspan><tspan fill="#00F0FF">Quest</tspan>
+  </text>
+  <text x="444" y="252" font-size="30" font-weight="600" fill="#C9CBE0">Turn daily habits into quests.</text>
+
+  <!-- XP bar -->
+  <g transform="translate(444 290)">
+    <text x="0" y="0" font-size="15" font-weight="800" fill="#00F0FF" letter-spacing="1.5">LEVEL 7</text>
+    <text x="500" y="0" font-size="15" font-weight="600" fill="#9A9CB5" text-anchor="end">340 / 500 XP</text>
+    <rect x="0" y="12" width="500" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.08"/>
+    <rect x="0" y="12" width="340" height="12" rx="6" fill="url(#xp)"/>
+  </g>
+
+  <!-- Feature chips -->
+  <g font-size="19" font-weight="700" fill="#FFFFFF">
+    <g transform="translate(444 352)">
+      <rect width="146" height="44" rx="22" fill="#FFB300" fill-opacity="0.12" stroke="#FFB300" stroke-opacity="0.55"/>
+      <text x="73" y="29" text-anchor="middle">🔥 Streaks</text>
+    </g>
+    <g transform="translate(604 352)">
+      <rect width="170" height="44" rx="22" fill="#6C63FF" fill-opacity="0.18" stroke="#6C63FF" stroke-opacity="0.8"/>
+      <text x="85" y="29" text-anchor="middle">⚡ XP &amp; Levels</text>
+    </g>
+    <g transform="translate(788 352)">
+      <rect width="156" height="44" rx="22" fill="#00F0FF" fill-opacity="0.10" stroke="#00F0FF" stroke-opacity="0.6"/>
+      <text x="78" y="29" text-anchor="middle">🤖 AI Coach</text>
+    </g>
+  </g>
+</svg>
+</body></html>

@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">HabitQuest</string>
+    <!-- Public URL of privacy-policy.html (required by Google Play). Update after uploading to S3. -->
+    <string name="privacy_policy_url" translatable="false">https://YOUR-BUCKET.s3-website.YOUR-REGION.amazonaws.com/privacy-policy.html</string>
 </resources>

@@ -17,7 +17,7 @@ android {
         applicationId = "com.abyss.habitquest"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -25,7 +25,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: shrink and obfuscate. The mapping file is bundled into the .aab, so
+            // Play Console deobfuscates crash reports automatically.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Package symbol tables of the native libraries (from dependencies) into the .aab.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

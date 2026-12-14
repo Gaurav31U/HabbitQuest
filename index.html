@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit Quest – Privacy Policy</title>
+<meta name="description" content="How the Habit Quest Android app handles your data: stored on your device, no account, no ads, no tracking.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='28 24 52 60'%3E%3Cpath d='M54,27L76,35L76,53C76,67 66.5,77.5 54,82C41.5,77.5 32,67 32,53L32,35Z' fill='%236C63FF'/%3E%3Cpath d='M44,54.5L51,61.5L65,46.5' fill='none' stroke='%2300F0FF' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  /* ---- Theme tokens ---- */
+  :root {
+    --bg: #0A0B10;
+    --bg-2: #0F0A1A;
+    --surface: rgba(255,255,255,0.035);
+    --surface-strong: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.09);
+    --text: #ECEDF6;
+    --muted: #A3A6BD;
+    --primary: #6C63FF;
+    --cyan: #00F0FF;
+    --magenta: #FF007F;
+    --amber: #FFB300;
+    --green: #4CD38A;
+    --link: #8FE9FF;
+    --shadow: 0 10px 40px rgba(0,0,0,0.35);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #F5F6FB;
+      --bg-2: #ECEBFA;
+      --surface: #FFFFFF;
+      --surface-strong: #F1F0FF;
+      --border: rgba(20,20,60,0.10);
+      --text: #161827;
+      --muted: #5B5F78;
+      --cyan: #0089A8;
+      --link: #4B40E0;
+      --green: #11865A;
+      --amber: #A86A00;
+      --shadow: 0 8px 30px rgba(40,40,90,0.08);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--text);
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(108,99,255,0.28), transparent 60%),
+      radial-gradient(700px 400px at 100% 0%, rgba(255,0,127,0.12), transparent 60%),
+      linear-gradient(180deg, var(--bg), var(--bg-2));
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  a { color: var(--link); text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* ---- Header ---- */
+  header.hero { padding: 56px 0 28px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 20px; letter-spacing: -0.2px; }
+  .brand svg { width: 34px; height: 39px; flex: none; }
+  .brand .q { color: var(--cyan); }
+  h1 {
+    font-size: clamp(34px, 6vw, 54px);
+    line-height: 1.08;
+    margin: 28px 0 12px;
+    letter-spacing: -1px;
+  }
+  h1 .grad {
+    background: linear-gradient(90deg, var(--primary), var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { color: var(--muted); font-size: 18px; max-width: 720px; margin: 0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+
+  /* ---- At a glance ---- */
+  .glance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 26px 0 8px; }
+  .g-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    padding: 18px; box-shadow: var(--shadow);
+  }
+  .g-icon {
+    width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 19px; margin-bottom: 10px;
+    background: var(--surface-strong);
+  }
+  .g-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .g-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+  /* ---- Layout ---- */
+  .layout { display: grid; grid-template-columns: 240px 1fr; gap: 32px; padding: 28px 0 40px; align-items: start; }
+  nav.toc {
+    position: sticky; top: 20px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    padding: 16px 10px;
+  }
+  nav.toc .t { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; color: var(--muted); padding: 0 10px 8px; text-transform: uppercase; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  nav.toc li { counter-increment: s; }
+  nav.toc a {
+    display: block; padding: 6px 10px; border-radius: 10px;
+    color: var(--text); text-decoration: none; font-size: 14px; line-height: 1.4;
+  }
+  nav.toc a::before { content: counter(s) ". "; color: var(--muted); }
+  nav.toc a:hover { background: var(--surface-strong); }
+
+  main { min-width: 0; } /* let the wide table scroll inside its box instead of widening the page */
+  main section {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+    padding: 26px 28px; margin-bottom: 16px; scroll-margin-top: 20px;
+  }
+  main h2 { font-size: 22px; margin: 0 0 10px; letter-spacing: -0.3px; display: flex; align-items: center; gap: 10px; }
+  main h2 .n {
+    font-size: 12px; font-weight: 800; color: var(--primary);
+    background: rgba(108,99,255,0.14); border-radius: 8px; padding: 2px 8px;
+  }
+  main h3 { font-size: 16px; margin: 18px 0 6px; }
+  main p { margin: 8px 0; }
+  main ul { margin: 8px 0; padding-left: 20px; }
+  main li { margin: 4px 0; }
+  .muted { color: var(--muted); }
+
+  .callout {
+    border-radius: 14px; padding: 14px 16px; margin: 14px 0 4px;
+    background: rgba(0,240,255,0.07); border: 1px solid rgba(0,240,255,0.25);
+  }
+  .callout.warn { background: rgba(255,179,0,0.08); border-color: rgba(255,179,0,0.3); }
+  .callout strong { color: var(--text); }
+
+  /* ---- Table ---- */
+  .table-wrap { overflow-x: auto; margin: 14px 0 4px; border-radius: 14px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+  th, td { text-align: left; padding: 11px 14px; vertical-align: top; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); background: var(--surface-strong); }
+  tr:last-child td { border-bottom: 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
+  .tag.local { color: var(--green); background: rgba(76,211,138,0.12); }
+  .tag.opt { color: var(--amber); background: rgba(255,179,0,0.12); }
+  .tag.never { color: var(--muted); background: var(--surface-strong); }
+
+  .providers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 18px; padding: 0; list-style: none; margin: 10px 0; }
+  .providers li { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-strong); font-size: 14px; }
+
+  .contact-card {
+    display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center;
+    padding: 16px 18px; border-radius: 14px; background: var(--surface-strong); margin-top: 12px;
+  }
+  .contact-card div span { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; }
+
+  footer { padding: 10px 0 48px; color: var(--muted); font-size: 13px; text-align: center; }
+  .back-top { display: inline-block; margin-top: 8px; }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 900px) {
+    .glance { grid-template-columns: repeat(2, 1fr); }
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; }
+  }
+  @media (max-width: 520px) {
+    header.hero { padding-top: 36px; }
+    .glance { grid-template-columns: 1fr; }
+    main section { padding: 20px 18px; }
+    .providers { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    nav.toc, .back-top { display: none; }
+    .layout { grid-template-columns: 1fr; }
+    main section, .g-card { box-shadow: none; border-color: #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<!--
+  ===================================================================================
+  BEFORE PUBLISHING: edit the three values in the CONFIG block near the end of this file
+  (developer name, contact email, effective date). Nothing else needs to change.
+  ===================================================================================
+-->
+
+<div class="wrap">
+  <header class="hero">
+    <div class="brand">
+      <svg viewBox="28 24 52 60" aria-hidden="true">
+        <defs>
+          <linearGradient id="sh" x1="32" y1="27" x2="76" y2="82" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#8F87FF"/><stop offset=".55" stop-color="#6C63FF"/><stop offset="1" stop-color="#FF007F"/>
+          </linearGradient>
+        </defs>
+        <path d="M54,27L76,35L76,53C76,67 66.5,77.5 54,82C41.5,77.5 32,67 32,53L32,35Z" fill="url(#sh)"/>
+        <path d="M54,32.3L71,38.5L71,53C71,63.8 63.8,72.3 54,76.6C44.2,72.3 37,63.8 37,53L37,38.5Z" fill="#14112B"/>
+        <path d="M44,54.5L51,61.5L65,46.5" fill="none" stroke="#00F0FF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M69,26.5Q69.8,30.2 73.5,31Q69.8,31.8 69,35.5Q68.2,31.8 64.5,31Q68.2,30.2 69,26.5Z" fill="#FFFFFF"/>
+      </svg>
+      <span>Habit<span class="q">Quest</span></span>
+    </div>
+
+    <h1>Privacy <span class="grad">Policy</span></h1>
+    <p class="lede">Habit Quest is built to keep your habits private. Your quests and progress live on your phone. There's no account, no ads and no tracking, and we don't run a server that collects your data.</p>
+    <div class="meta">
+      <span class="pill">📅 Effective <span data-config="effectiveDate">November 23, 2026</span></span>
+      <span class="pill">📱 Habit Quest for Android</span>
+      <span class="pill">🧾 Developer: <span data-config="developer">Gaurav</span></span>
+    </div>
+
+    <div class="glance" aria-label="Privacy at a glance">
+      <div class="g-card">
+        <div class="g-icon">📱</div>
+        <h3>Stored on your device</h3>
+        <p>Quests, history, XP and settings are saved locally on your phone.</p>
+      </div>
+      <div class="g-card">
+        <div class="g-icon">🚫</div>
+        <h3>No account, no ads</h3>
+        <p>No sign-up, no advertising, no analytics or tracking SDKs.</p>
+      </div>
+      <div class="g-card">
+        <div class="g-icon">🤖</div>
+        <h3>AI is optional</h3>
+        <p>The built-in coach works offline. Live AI is used only if you add your own key.</p>
+      </div>
+      <div class="g-card">
+        <div class="g-icon">🗑️</div>
+        <h3>You're in control</h3>
+        <p>Delete quests, remove keys or uninstall to erase everything at any time.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Contents">
+      <div class="t">Contents</div>
+      <ol>
+        <li><a href="#about">About this policy</a></li>
+        <li><a href="#data">Information the app handles</a></li>
+        <li><a href="#ai">Optional AI providers</a></li>
+        <li><a href="#permissions">Device permissions</a></li>
+        <li><a href="#sharing">Sharing and selling</a></li>
+        <li><a href="#backup">Backups</a></li>
+        <li><a href="#retention">Retention and deletion</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="#children">Children's privacy</a></li>
+        <li><a href="#changes">Changes to this policy</a></li>
+        <li><a href="#contact">Contact us</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="about">
+        <h2><span class="n">01</span>About this policy</h2>
+        <p>This Privacy Policy explains how the <strong>Habit Quest</strong> Android app ("the app", "we", "us") handles information. Habit Quest is published by <strong data-config="developer">Gaurav</strong>.</p>
+        <p>We designed the app so that we, the developer, <strong>do not collect, receive or store your personal data</strong>. Everything you create stays on your device unless you choose to turn on an optional AI provider, as described below.</p>
+      </section>
+
+      <section id="data">
+        <h2><span class="n">02</span>Information the app handles</h2>
+        <p>The table shows every kind of information the app works with, where it's kept and whether it ever leaves your device.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Information</th><th>Why it's used</th><th>Where it's stored</th><th>Leaves your device?</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Your first name or nickname</td>
+                <td>To greet you and personalize the coach</td>
+                <td>On your device</td>
+                <td><span class="tag opt">Only with live AI</span></td>
+              </tr>
+              <tr>
+                <td>Quests: title, category, priority, reminder time and notes</td>
+                <td>To show, schedule and remind you of your habits</td>
+                <td>On your device</td>
+                <td><span class="tag opt">Only with live AI</span></td>
+              </tr>
+              <tr>
+                <td>Completion history, XP, level, streaks and badges</td>
+                <td>Progress tracking, analytics and gamification</td>
+                <td>On your device</td>
+                <td><span class="tag opt">Summary only, with live AI</span></td>
+              </tr>
+              <tr>
+                <td>Postponement count and the reason you give</td>
+                <td>To reschedule reminders and give tailored tips</td>
+                <td>On your device</td>
+                <td><span class="tag opt">Only with live AI</span></td>
+              </tr>
+              <tr>
+                <td>AI coach goals and interests</td>
+                <td>To personalize quest suggestions</td>
+                <td>On your device</td>
+                <td><span class="tag opt">Only with live AI</span></td>
+              </tr>
+              <tr>
+                <td>AI provider API keys and chosen models</td>
+                <td>To connect to the AI provider you picked</td>
+                <td>On your device, in app-private storage</td>
+                <td><span class="tag opt">Only to that provider</span></td>
+              </tr>
+              <tr>
+                <td>Location, contacts, photos, files, microphone, camera</td>
+                <td>Not used</td>
+                <td>—</td>
+                <td><span class="tag never">Never accessed</span></td>
+              </tr>
+              <tr>
+                <td>Advertising ID, device identifiers, usage analytics</td>
+                <td>Not used</td>
+                <td>—</td>
+                <td><span class="tag never">Never collected</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">"On your device" means the app's private storage, which other apps can't read. If Google Play sends us anonymous crash or performance reports (Android vitals), that's handled by Google under <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google's Privacy Policy</a>. The app itself contains no analytics or crash-reporting libraries.</p>
+      </section>
+
+      <section id="ai">
+        <h2><span class="n">03</span>Optional AI providers</h2>
+        <p>Habit Quest includes an <strong>offline coach</strong> that runs entirely on your device. It needs no internet connection and sends nothing anywhere. It's the default.</p>
+        <p>You can choose to connect a third-party AI provider by entering <strong>your own API key</strong> in Profile. Supported providers:</p>
+        <ul class="providers">
+          <li><a href="https://www.anthropic.com/legal/privacy" rel="noopener" target="_blank">Anthropic (Claude)</a></li>
+          <li><a href="https://openai.com/policies/privacy-policy/" rel="noopener" target="_blank">OpenAI</a></li>
+          <li><a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google (Gemini)</a></li>
+          <li><a href="https://x.ai/legal/privacy-policy" rel="noopener" target="_blank">xAI (Grok)</a></li>
+          <li><a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" rel="noopener" target="_blank">DeepSeek</a></li>
+          <li><a href="https://mistral.ai/terms#privacy-policy" rel="noopener" target="_blank">Mistral AI</a></li>
+          <li><a href="https://groq.com/privacy-policy/" rel="noopener" target="_blank">Groq</a></li>
+          <li><a href="https://openrouter.ai/privacy" rel="noopener" target="_blank">OpenRouter</a></li>
+        </ul>
+
+        <h3>What is sent, and when</h3>
+        <p>Only when a live provider is active, and only when you use an AI feature, the app sends a request <strong>directly from your device to that provider</strong> over an encrypted (HTTPS) connection. Depending on the feature, the request may include:</p>
+        <ul>
+          <li><strong>Quest suggestions:</strong> your coach goals and interests, and the titles of your existing quests (so suggestions don't repeat them).</li>
+          <li><strong>Weekly report:</strong> your first name, this week's completion numbers, XP, level and streaks, completions by category, recent completion titles and times, postponed quest titles with their reasons, and quests still open today.</li>
+          <li><strong>Postpone tips:</strong> the title of the quest you postponed and the reason you gave.</li>
+          <li><strong>Test connection:</strong> a short fixed test message, with no personal data.</li>
+        </ul>
+        <p>Your API key is sent only to the provider it belongs to, to authenticate the request.</p>
+
+        <div class="callout">
+          <strong>We never see this data.</strong> Requests go straight from your phone to the provider you chose. We operate no servers in between. How the provider handles your request is governed by <strong>its own privacy policy and terms</strong> (linked above) and by the agreement you accepted when you created your API key. Usage may be billed to your account with that provider.
+        </div>
+        <p>You can switch back to the offline coach, or remove a key, at any time in <strong>Profile → AI Coach Provider</strong>.</p>
+      </section>
+
+      <section id="permissions">
+        <h2><span class="n">04</span>Device permissions</h2>
+        <ul>
+          <li><strong>Notifications</strong> (Android 13+): to show your quest reminders, with "Done" and "Do Later" buttons. You can turn this off in Android settings at any time. The app still works without it.</li>
+          <li><strong>Internet</strong>: used <em>only</em> to contact the AI provider you choose. The offline coach and every other feature work without a connection.</li>
+        </ul>
+        <p>Reminders are scheduled on your device using Android's built-in WorkManager. Nothing about your schedule is sent to us.</p>
+      </section>
+
+      <section id="sharing">
+        <h2><span class="n">05</span>Sharing and selling</h2>
+        <p>We <strong>do not sell, rent or share</strong> your information with anyone, and we don't use it for advertising. The only transfer of data is the optional AI request described in <a href="#ai">section 3</a>, which you start yourself and which goes directly to the provider you selected.</p>
+        <p>We may disclose information only if required by law. Because we don't hold your data, in practice there is nothing for us to disclose.</p>
+      </section>
+
+      <section id="backup">
+        <h2><span class="n">06</span>Backups</h2>
+        <p>If you've turned on Android backup for your Google account, Android may include Habit Quest's quests, history and settings in your device backup, so you can restore them on a new phone. These backups are created and stored by Google, encrypted, and linked to your Google account, which you control from your device's backup settings.</p>
+        <div class="callout warn">
+          <strong>AI API keys are never backed up.</strong> They're excluded from cloud backups and from device-to-device transfers. After restoring on a new phone, you'll need to enter them again.
+        </div>
+      </section>
+
+      <section id="retention">
+        <h2><span class="n">07</span>Retention and deletion</h2>
+        <p>Your data stays on your device until you remove it. You can:</p>
+        <ul>
+          <li><strong>Delete a quest</strong> from its menu on the Dashboard. Your earned XP and past history are kept so your stats stay accurate.</li>
+          <li><strong>Remove an AI provider key</strong> in Profile → AI Coach Provider.</li>
+          <li><strong>Erase everything</strong> with Android Settings → Apps → Habit Quest → Storage → Clear storage, or by uninstalling the app.</li>
+          <li><strong>Delete backups</strong> from your Google account's backup settings.</li>
+        </ul>
+        <p>Since we don't store your data on any server, there's no copy held by us to delete. Data you sent to an AI provider is retained according to that provider's policy.</p>
+      </section>
+
+      <section id="security">
+        <h2><span class="n">08</span>Security</h2>
+        <p>Data is kept in the app's private storage, protected by Android's app sandbox. Connections to AI providers use HTTPS encryption. No method of storage or transmission is 100% secure, so keep your device protected with a screen lock and only enter API keys on a device you trust.</p>
+      </section>
+
+      <section id="children">
+        <h2><span class="n">09</span>Children's privacy</h2>
+        <p>Habit Quest is not directed at children under 13 (or the equivalent minimum age in your country), and we do not knowingly collect personal information from children. The app doesn't collect personal data from anyone. If you believe a child has sent information to an AI provider through the app, please contact that provider, or contact us for help.</p>
+      </section>
+
+      <section id="changes">
+        <h2><span class="n">10</span>Changes to this policy</h2>
+        <p>We may update this policy when the app changes. The new version will be posted on this page with an updated effective date. If a change affects how your information is handled, we'll also mention it in the app's release notes on Google Play.</p>
+      </section>
+
+      <section id="contact">
+        <h2><span class="n">11</span>Contact us</h2>
+        <p>Questions or requests about this policy or your privacy? Get in touch:</p>
+        <div class="contact-card">
+          <div><span>Developer</span><strong data-config="developer">Gaurav</strong></div>
+          <div><span>Email</span><a data-config="email" data-config-href="mailto" href="mailto:gkxp1000@gmail.com">gkxp1000@gmail.com</a></div>
+          <div><span>App</span><strong>Habit Quest for Android</strong></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    © <span id="year">2026</span> <span data-config="developer">Gaurav</span> · Habit Quest
+    <br><a class="back-top" href="#">Back to top ↑</a>
+  </footer>
+</div>
+
+<script>
+  // ============================= CONFIG: edit these before publishing =============================
+  const CONFIG = {
+    developer: "Gaurav",                  // e.g. your name or studio name, as shown on Google Play
+    email: "gkxp1000@gmail.com",          // the support email from your Play Console listing
+    effectiveDate: "November 23, 2026"
+  };
+  // ==================================================================================================
+  document.querySelectorAll("[data-config]").forEach(function (el) {
+    var value = CONFIG[el.getAttribute("data-config")];
+    if (!value) return;
+    el.textContent = value;
+    if (el.getAttribute("data-config-href") === "mailto") el.setAttribute("href", "mailto:" + value);
+  });
+  document.getElementById("year").textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
