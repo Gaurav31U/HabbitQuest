@@ -226,7 +226,7 @@ fun AnalyticsScreen(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.LocalFireDepartment,
                         label = "Best Streak",
-                        value = "${maxOf(stats?.bestStreak ?: 0, stats?.currentStreak ?: 0)} Days"
+                        value = StatsCalculator.dayCount(maxOf(stats?.bestStreak ?: 0, stats?.currentStreak ?: 0))
                     )
                     StatCard(
                         modifier = Modifier.weight(1f),

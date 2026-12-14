@@ -37,6 +37,9 @@ object StatsCalculator {
 
     private const val DAY_MS = 24L * 60 * 60 * 1000
 
+    /** "0 days", "1 day", "2 days". */
+    fun dayCount(n: Int): String = if (n == 1) "1 day" else "$n days"
+
     fun startOfDay(timeMs: Long): Long = Calendar.getInstance().apply {
         timeInMillis = timeMs
         set(Calendar.HOUR_OF_DAY, 0)

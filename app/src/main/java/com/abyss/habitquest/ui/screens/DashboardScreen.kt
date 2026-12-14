@@ -8,7 +8,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,20 +92,40 @@ fun DashboardScreen(
         else -> "Keep the momentum alive with one more win today!"
     }
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp)
+            .padding(top = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 80.dp)
+        // Persistent header: Add lives here instead of floating over the list's Options controls.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Brand bar
-            item {
-                AppLogoWithName(height = 26.dp, fontSize = 17.sp)
+            AppLogoWithName(height = 26.dp, fontSize = 17.sp)
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Brush.linearGradient(listOf(PrimaryColor, TertiaryColor)))
+                    .clickable(role = Role.Button) { onCreateTaskClick() }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Text("Add quest", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(bottom = 16.dp)
+        ) {
 
             // Header
             item {
@@ -124,14 +151,21 @@ fun DashboardScreen(
             // Cards Row: Progress Circle and Streak
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    // Min-height cards that grow together, so large text is not clipped.
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Progress Card
+                    // Progress Card: the count leads, the ring carries the only percentage.
+                    val progressSummary = if (totalCount == 0) "Today's progress: no quests yet"
+                    else "Today's progress: $completedCount of $totalCount quests done, $completionPercentage percent"
                     GlassCard(
                         modifier = Modifier
-                            .weight(1.2f)
-                            .height(130.dp),
+                            .weight(1.4f)
+                            .fillMaxHeight()
+                            .heightIn(min = 130.dp)
+                            .clearAndSetSemantics { contentDescription = progressSummary },
                         containerColor = DarkSurface.copy(alpha = 0.5f)
                     ) {
                         Row(
@@ -150,22 +184,24 @@ fun DashboardScreen(
                                     color = Color.Gray,
                                     lineHeight = 14.sp
                                 )
-                                Text(
-                                    text = "$completionPercentage%",
-                                    fontSize = 28.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = "$completedCount/$totalCount tasks",
-                                    fontSize = 12.sp,
-                                    color = Color.LightGray
-                                )
+                                if (totalCount == 0) {
+                                    Text("No quests yet", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White, lineHeight = 22.sp)
+                                    Text("Add your first one", fontSize = 12.sp, color = Color.LightGray)
+                                } else {
+                                    Text(
+                                        text = "$completedCount of $totalCount",
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = Color.White,
+                                        lineHeight = 26.sp
+                                    )
+                                    Text("done", fontSize = 12.sp, color = Color.LightGray)
+                                }
                             }
-                            
+
                             // Circular Ring Progress Bar
                             Box(
-                                modifier = Modifier.size(68.dp),
+                                modifier = Modifier.size(60.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -200,7 +236,8 @@ fun DashboardScreen(
                     GlassCard(
                         modifier = Modifier
                             .weight(1f)
-                            .height(130.dp),
+                            .fillMaxHeight()
+                            .heightIn(min = 130.dp),
                         containerColor = DarkSurface.copy(alpha = 0.5f)
                     ) {
                         Column(
@@ -368,33 +405,6 @@ fun DashboardScreen(
                 }
             }
         }
-
-        // Floating Action Button
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(
-                        brush = Brush.linearGradient(
-                            colors = listOf(PrimaryColor, TertiaryColor)
-                        )
-                    )
-                    .clickable { onCreateTaskClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Add Task",
-                    tint = Color.White,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
     }
 
     // Do Later Reschedule Popup Modal
@@ -438,6 +448,7 @@ fun DashboardScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TaskRowDesign(
     task: TaskEntity,
@@ -447,6 +458,11 @@ fun TaskRowDesign(
     onDeleteClick: () -> Unit
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
+    // Saveable + LazyColumn item key = task id, so the expanded title survives scrolling away.
+    var titleExpanded by rememberSaveable { mutableStateOf(false) }
+    var titleOverflows by remember { mutableStateOf(false) }
+    // Phones: Postpone moves into Options so the title keeps its width.
+    val compact = LocalConfiguration.current.screenWidthDp < 600
 
     // Resolve emoji representation matching categories
     val categoryIcon = when (task.category.lowercase()) {
@@ -501,15 +517,22 @@ fun TaskRowDesign(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (task.isCompleted) Color.Gray else Color.White,
-                    maxLines = 2,
+                    maxLines = if (titleExpanded) Int.MAX_VALUE else 2,
                     lineHeight = 19.sp,
                     overflow = TextOverflow.Ellipsis,
-                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
+                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                    onTextLayout = { if (!titleExpanded) titleOverflows = it.hasVisualOverflow },
+                    // Tapping a long title only expands it; it never toggles completion.
+                    modifier = if (titleOverflows || titleExpanded) {
+                        Modifier.clickable(onClickLabel = if (titleExpanded) "Collapse name" else "Show full name") {
+                            titleExpanded = !titleExpanded
+                        }
+                    } else Modifier
                 )
-                
-                Row(
+
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     // Priority Pill
                     val (bg, border, textCol) = when (task.priority.lowercase()) {
@@ -530,7 +553,9 @@ fun TaskRowDesign(
                             text = task.priority,
                             fontSize = 10.sp,
                             color = textCol,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
 
@@ -541,11 +566,14 @@ fun TaskRowDesign(
                             .background(Color.White.copy(alpha = 0.04f))
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
+                        // Never split "09:30" from "AM"; FlowRow wraps the whole badge instead.
                         Text(
                             text = formattedTime,
                             fontSize = 10.sp,
                             color = Color.Gray,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -571,43 +599,51 @@ fun TaskRowDesign(
                 }
             }
 
-            // Actions - Delay (clock icon), Checkbox and delete menu
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (!task.isCompleted) {
+            // Actions - Postpone (wide screens only), completion checkbox and options menu
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!task.isCompleted && !compact) {
                     IconButton(onClick = onPostponeClick) {
                         Icon(
                             imageVector = Icons.Default.Alarm,
-                            contentDescription = "Postpone",
+                            contentDescription = "Postpone ${task.title}",
                             tint = Color.Gray,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
 
-                // Custom Checkbox representation
+                // One semantic owner for completion: 48 dp target, 24 dp visual, checkbox role + quest name.
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(if (task.isCompleted) PrimaryColor else Color.Transparent)
-                        .border(
-                            width = 2.dp,
-                            color = if (task.isCompleted) PrimaryColor else Color.Gray,
-                            shape = CircleShape
+                        .size(48.dp)
+                        .toggleable(
+                            value = task.isCompleted,
+                            role = Role.Checkbox,
+                            onValueChange = { onCompleteClick() }
                         )
-                        .clickable { onCompleteClick() },
+                        .semantics { contentDescription = task.title },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (task.isCompleted) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(14.dp)
-                        )
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(if (task.isCompleted) PrimaryColor else Color.Transparent)
+                            .border(
+                                width = 2.dp,
+                                color = if (task.isCompleted) PrimaryColor else Color.Gray,
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (task.isCompleted) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
 
@@ -615,7 +651,7 @@ fun TaskRowDesign(
                     IconButton(onClick = { isMenuExpanded = true }) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Options",
+                            contentDescription = "Options for ${task.title}",
                             tint = Color.Gray,
                             modifier = Modifier.size(18.dp)
                         )
@@ -624,6 +660,16 @@ fun TaskRowDesign(
                         expanded = isMenuExpanded,
                         onDismissRequest = { isMenuExpanded = false }
                     ) {
+                        if (!task.isCompleted && compact) {
+                            DropdownMenuItem(
+                                text = { Text("Postpone") },
+                                onClick = {
+                                    onPostponeClick()
+                                    isMenuExpanded = false
+                                },
+                                leadingIcon = { Icon(Icons.Default.Alarm, contentDescription = null) }
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text("Edit Quest") },
                             onClick = {

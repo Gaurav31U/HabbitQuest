@@ -31,6 +31,7 @@ import com.abyss.habitquest.ui.theme.SecondaryColor
 import com.abyss.habitquest.ui.theme.TertiaryColor
 import com.abyss.habitquest.ui.viewmodel.HabitViewModel
 import com.abyss.habitquest.R
+import com.abyss.habitquest.data.analytics.StatsCalculator
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -157,7 +158,7 @@ fun GamificationScreen(
         // Quick stats
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MiniStat(Modifier.weight(1f), "Current", "${stats?.currentStreak ?: 0}🔥")
-            MiniStat(Modifier.weight(1f), "Best", "$bestStreak days")
+            MiniStat(Modifier.weight(1f), "Best", StatsCalculator.dayCount(bestStreak))
             MiniStat(Modifier.weight(1f), "Total XP", "$xp")
         }
 

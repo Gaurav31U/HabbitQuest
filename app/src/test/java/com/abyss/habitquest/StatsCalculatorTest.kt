@@ -27,6 +27,13 @@ class StatsCalculatorTest {
         CompletionHistoryEntity(taskId = taskId, taskTitle = "Task $taskId", category = category, completedAt = at, xpGained = xp)
 
     @Test
+    fun dayCountIsQuantityAware() {
+        org.junit.Assert.assertEquals("0 days", StatsCalculator.dayCount(0))
+        org.junit.Assert.assertEquals("1 day", StatsCalculator.dayCount(1))
+        org.junit.Assert.assertEquals("2 days", StatsCalculator.dayCount(2))
+    }
+
+    @Test
     fun dayHelpers() {
         assertTrue(StatsCalculator.isSameDay(wed(1), wed(23)))
         assertFalse(StatsCalculator.isSameDay(wed(23), wed(1, dayOffset = 1)))

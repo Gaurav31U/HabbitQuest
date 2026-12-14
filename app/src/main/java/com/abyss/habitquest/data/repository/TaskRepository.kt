@@ -197,7 +197,7 @@ class TaskRepository @Inject constructor(
         val userPrompt = buildString {
             appendLine("Name: ${input.userName ?: "unknown"}")
             appendLine("This week: completed ${input.completedThisWeek} of ${input.scheduledThisWeek} scheduled quest-days (${input.ratePercent}%), earned ${input.xpThisWeek} XP.")
-            appendLine("Level ${input.level}. Current streak ${input.currentStreak} days, best streak ${input.bestStreak} days.")
+            appendLine("Level ${input.level}. Current streak ${StatsCalculator.dayCount(input.currentStreak)}, best streak ${StatsCalculator.dayCount(input.bestStreak)}.")
             appendLine("Completions by category this week: ${input.categoryCounts.joinToString { "${it.first}: ${it.second}" }.ifEmpty { "none" }}")
             appendLine("Recent completions:")
             input.recentCompletions.ifEmpty { listOf("none") }.forEach { appendLine("- $it") }
