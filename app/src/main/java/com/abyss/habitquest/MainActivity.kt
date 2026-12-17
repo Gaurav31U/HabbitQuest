@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,13 +66,15 @@ private object Routes {
     fun editTask(id: Long) = "edit_task/$id"
 }
 
-private data class TabItem(val route: String, val label: String, val icon: ImageVector)
+// label is the short visible text (fits 4 tabs at 360 dp with 200% text); name is what TalkBack reads.
+private data class TabItem(val route: String, val label: String, val name: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    TabItem(Routes.DASHBOARD, "Dashboard", Icons.Default.Home),
-    TabItem(Routes.AI_COACH, "AI Coach", Icons.Default.AutoAwesome),
-    TabItem(Routes.ANALYTICS, "Analytics", Icons.Default.BarChart),
-    TabItem(Routes.PROFILE, "Profile", Icons.Default.Person)
+    TabItem(Routes.DASHBOARD, "Home", "Dashboard", Icons.Default.Home),
+    TabItem(Routes.AI_COACH, "Coach", "AI Coach", Icons.Default.AutoAwesome),
+    TabItem(Routes.ANALYTICS, "Stats", "Analytics", Icons.Default.BarChart),
+    // "Profile" needs ~90 dp per tab at 200% text; 360 dp phones give 76 dp.
+    TabItem(Routes.PROFILE, "Me", "Profile", Icons.Default.Person)
 )
 
 @AndroidEntryPoint
@@ -203,8 +207,16 @@ private fun BottomBar(navController: NavHostController) {
                         restoreState = true
                     }
                 },
-                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                label = { Text(tab.label, fontSize = 11.sp, maxLines = 1) },
+                icon = { Icon(tab.icon, contentDescription = null) },
+                // Short text on screen, full name for TalkBack, announced once.
+                label = {
+                    Text(
+                        tab.label,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = tab.name }
+                    )
+                },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = SecondaryColor,
                     selectedTextColor = SecondaryColor,
